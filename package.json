@@ -1,0 +1,27 @@
+{
+  "name": "shipguard-ai-forge",
+  "version": "1.0.0",
+  "description": "ShipGuard AI — Autonomous Release Readiness, Dependency Cycle Detection, Teamwork Graph Spec-Drift Audit & Confluence Sign-Off on Atlassian Forge (Codegeist 2026)",
+  "type": "module",
+  "main": "src/index.js",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "simulate": "node simulator/server.mjs",
+    "check": "node --check src/analyzer.js && node --check src/adf.js && node --check src/demo-data.js && node --check src/storage-core.js && node --check src/storage.js && node --check src/atlassian-client.js && node --check src/rovo-core.js && node --check src/rovo-actions.js && node --check src/index.js && node --check simulator/server.mjs && node --check tests/analyzer.test.mjs",
+    "lint:forge": "forge lint",
+    "deploy:dev": "forge deploy -e development",
+    "deploy:prod": "forge deploy -e production"
+  },
+  "dependencies": {
+    "@forge/api": "^6.1.0",
+    "@forge/bridge": "^5.4.0",
+    "@forge/kvs": "^1.1.0",
+    "@forge/react": "^11.4.0",
+    "@forge/resolver": "^1.7.0",
+    "react": "^18.3.1"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

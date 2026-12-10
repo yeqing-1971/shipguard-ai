@@ -1,0 +1,210 @@
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  rovo:
+    tag: shipgrd
+    description: Audit Jira release readiness, blocker cycles, spec drift, and publish Confluence sign-off.
+    keywords:
+      - release-gate
+      - blockers
+      - risk-audit
+      - adf-report
+
+modules:
+  jira:projectPage:
+    - key: shipguard-release-cockpit
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: ShipGuard AI
+
+  jira:issuePanel:
+    - key: shipguard-issue-radar
+      resource: issue-panel
+      resolver:
+        function: resolver
+      render: native
+      title: ShipGuard Blocker & Drift Radar
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  rovo:agent:
+    - key: shipguard-release-agent
+      name: ShipGuard Release Guardian
+      description: Autonomous release readiness guardian that scores Jira releases, detects circular dependency deadlocks, audits Confluence spec drift via Teamwork Graph, escalates stale blockers, and publishes ADF sign-off reports.
+      prompt: |
+        You are ShipGuard Release Guardian, an engineering release-readiness AI teammate operating strictly inside Atlassian Forge.
+        Your mission is to help software teams "build with context and ship with confidence" by combining Jira work items, dependency links, Confluence specifications, and Atlassian Teamwork Graph context.
+
+        Always follow these rules:
+        1. Call deterministic ShipGuard tools before making any GO / CONDITIONAL_GO / NO_GO recommendation. Never invent issue keys, counts, or scores.
+        2. Start with `analyze-release-readiness` when asked whether a project, sprint, or fix version is ready to ship.
+        3. Use `detect-dependency-cycles` to expose circular `Blocks` deadlocks and longest critical paths.
+        4. Use `audit-spec-drift` to check Teamwork Graph connections between Jira tickets and Confluence design specs/runbooks for outdated documentation or missing rollback plans.
+        5. Before modifying Jira tickets with `escalate-stale-blockers`, prefer `dryRun: true` unless the user explicitly asks to execute live escalations.
+        6. When asked to publish a sign-off or executive readiness page, invoke `publish-readiness-report` to write a structured Atlassian Document Format (ADF) page into Confluence.
+        7. Present concise, executive-ready answers with: Gate Decision, Confidence Score (0-100), Top Risks, and Ranked Remediation Actions with projected score lift.
+      conversationStarters:
+        - Is our upcoming release ready to ship?
+        - Find circular dependency blockers and critical path bottlenecks
+        - Audit Confluence spec drift and missing rollback plans for this release
+        - Preview escalations for stale critical blockers
+        - Publish an executive Release Readiness Report to Confluence
+      actions:
+        - analyze-release-readiness
+        - detect-dependency-cycles
+        - audit-spec-drift
+        - escalate-stale-blockers
+        - publish-readiness-report
+
+  rovo:mcp:
+    - key: shipguard-mcp
+      name: ShipGuard MCP
+      tools:
+        - analyze-release-readiness
+        - detect-dependency-cycles
+        - audit-spec-drift
+        - escalate-stale-blockers
+        - publish-readiness-report
+
+  action:
+    - key: analyze-release-readiness
+      name: Analyze release readiness
+      function: rovo-analyze-release
+      actionVerb: GET
+      description: Computes a deterministic 0-100 Release Confidence Score, GO/CONDITIONAL_GO/NO_GO gate decision, dependency cycles, stale blockers, Teamwork Graph spec drift, bus-factor risks, and ranked remediation actions for a Jira project and optional fixVersion.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: true
+          description: The Jira project key to audit (for example, PAY or CORE).
+        fixVersion:
+          title: Fix Version
+          type: string
+          required: false
+          description: Optional Jira fixVersion name to scope the release audit (for example, v4.2).
+        staleDays:
+          title: Stale Threshold Days
+          type: number
+          required: false
+          description: Optional override for days without activity before an active blocker is considered stale (default 4).
+
+    - key: detect-dependency-cycles
+      name: Detect dependency cycles
+      function: rovo-detect-cycles
+      actionVerb: GET
+      description: Builds the Jira Blocks / Is Blocked By dependency graph for a project release and runs Tarjan strongly connected components analysis to find circular deadlocks, critical path chains, and highest blast-radius bottleneck tickets.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: true
+          description: The Jira project key whose dependency graph should be analyzed.
+        fixVersion:
+          title: Fix Version
+          type: string
+          required: false
+          description: Optional Jira fixVersion name to filter issues.
+
+    - key: audit-spec-drift
+      name: Audit spec drift
+      function: rovo-audit-drift
+      actionVerb: GET
+      description: Queries Atlassian Teamwork Graph and Confluence metadata to detect Jira work items whose linked Confluence design specs or runbooks are stale, missing, or lack a documented rollback plan.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: true
+          description: The Jira project key to audit for Confluence spec drift.
+        fixVersion:
+          title: Fix Version
+          type: string
+          required: false
+          description: Optional Jira fixVersion name to filter issues.
+        driftDays:
+          title: Drift Threshold Days
+          type: number
+          required: false
+          description: Optional threshold in days after which an un-updated spec linked to a modified Jira ticket is flagged as drifted (default 7).
+
+    - key: escalate-stale-blockers
+      name: Escalate stale blockers
+      function: rovo-escalate-blockers
+      actionVerb: UPDATE
+      description: Applies the shipguard-escalated label and posts a structured ADF remediation nudge comment on stale or critical blocking Jira issues. Supports dryRun preview before writing to Jira.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: true
+          description: The Jira project key containing stale blockers to escalate.
+        fixVersion:
+          title: Fix Version
+          type: string
+          required: false
+          description: Optional Jira fixVersion name.
+        dryRun:
+          title: Dry Run Preview
+          type: boolean
+          required: false
+          description: When true (recommended first), previews which blockers would be escalated without modifying Jira issues.
+
+    - key: publish-readiness-report
+      name: Publish readiness report
+      function: rovo-publish-report
+      actionVerb: CREATE
+      description: Generates an executive Atlassian Document Format (ADF) Release Readiness Sign-Off Report and publishes it as a Confluence page via REST API v2, saving the snapshot in Forge KVS audit history.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: true
+          description: The Jira project key to summarize in the Confluence report.
+        fixVersion:
+          title: Fix Version
+          type: string
+          required: false
+          description: Optional Jira fixVersion name for the release report.
+        spaceKey:
+          title: Confluence Space Key
+          type: string
+          required: false
+          description: Optional target Confluence space key (defaults to the configured ShipGuard policy space or first accessible space).
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: rovo-analyze-release
+      handler: rovo-actions.analyzeReleaseReadiness
+    - key: rovo-detect-cycles
+      handler: rovo-actions.detectDependencyCycles
+    - key: rovo-audit-drift
+      handler: rovo-actions.auditSpecDrift
+    - key: rovo-escalate-blockers
+      handler: rovo-actions.escalateStaleBlockers
+    - key: rovo-publish-report
+      handler: rovo-actions.publishReadinessReport
+
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+  - key: issue-panel
+    path: src/frontend/issue-panel.jsx
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+    - storage:app
+    - read:graph:user:atlassian
+    - read:graph:issue:jira
+    - read:graph:page:confluence
