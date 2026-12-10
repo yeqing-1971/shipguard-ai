@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ShipGuard AI — Atlassian Forge & Rovo Release Cockpit Simulator</title>
+    <style>
+      :root {
+        --bg: #f4f5f7;
+        --surface: #ffffff;
+        --border: #dfe1e6;
+        --ink: #172b4d;
+        --muted: #5e6c84;
+        --blue: #0052cc;
+        --blue-soft: #deebff;
+        --red: #de350b;
+        --red-soft: #ffebe6;
+        --amber: #ff991f;
+        --amber-soft: #fffae6;
+        --green: #00875a;
+        --green-soft: #e3fcef;
+        --purple: #6554c0;
+        --purple-soft: #eae6ff;
+        --radius: 10px;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.45;
+      }
+      header {
+        background: #0747a6;
+        color: #fff;
+        padding: 16px 24px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 3px solid #2684ff;
+      }
+      .brand h1 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 10px; }
+      .brand p { margin: 4px 0 0; font-size: 12.5px; color: #b3d4ff; }
+      .pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+      }
+      .pill-forge { background: #2684ff; color: #fff; }
+      .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      select, button, input {
+        font: inherit;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        padding: 7px 12px;
+        font-size: 13px;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 600;
+        background: #fff;
+        color: var(--ink);
+        transition: all 0.15s ease;
+      }
+      button:hover { background: #ebecf0; }
+      button.primary { background: #0052cc; color: #fff; border-color: #0052cc; }
+      button.primary:hover { background: #0065ff; }
+      button.warn { background: #ff991f; color: #172b4d; border-color: #ff991f; }
+      button.danger { background: #de350b; color: #fff; border-color: #de350b; }
+      button.purple { background: #6554c0; color: #fff; border-color: #6554c0; }
+
+      main { max-width: 1420px; margin: 20px auto; padding: 0 20px 40px; display: grid; gap: 18px; }
+      .banner {
+        border-radius: var(--radius);
+        padding: 18px 22px;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 20px;
+        align-items: center;
+        border: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .banner.NO_GO { border-left: 6px solid var(--red); background: linear-gradient(90deg, var(--red-soft) 0%, #fff 28%); }
+      .banner.CONDITIONAL_GO { border-left: 6px solid var(--amber); background: linear-gradient(90deg, var(--amber-soft) 0%, #fff 28%); }
+      .banner.GO { border-left: 6px solid var(--green); background: linear-gradient(90deg, var(--green-soft) 0%, #fff 28%); }
+      .score-ring {
+        width: 82px; height: 82px; border-radius: 50%;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        font-weight: 800; font-size: 26px; border: 6px solid var(--blue); background: #fff;
+      }
+      .score-ring.NO_GO { border-color: var(--red); color: var(--red); }
+      .score-ring.CONDITIONAL_GO { border-color: var(--amber); color: #974f0c; }
+      .score-ring.GO { border-color: var(--green); color: var(--green); }
+      .score-ring small { font-size: 10px; font-weight: 600; color: var(--muted); }
+
+      .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+      .kpi {
+        background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+        padding: 14px 16px;
+      }
+      .kpi label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700; }
+      .kpi .val { font-size: 24px; font-weight: 800; margin-top: 4px; }
+      .kpi .sub { font-size: 12px; color: var(--muted); }
+
+      .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
+      @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+      .card {
+        background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+        padding: 18px; display: flex; flex-direction: column; gap: 12px;
+      }
+      .card h2 { margin: 0; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+
+      .lozenge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+      .loz-red { background: var(--red-soft); color: #bf2600; }
+      .loz-amber { background: var(--amber-soft); color: #974f0c; }
+      .loz-green { background: var(--green-soft); color: #006644; }
+      .loz-blue { background: var(--blue-soft); color: #0747a6; }
+      .loz-purple { background: var(--purple-soft); color: #403294; }
+
+      table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+      th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #ebecf0; vertical-align: top; }
+      th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+      code { background: #f4f5f7; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+
+      .graph-wrap { background: #fafbfc; border: 1px solid #ebecf0; border-radius: 8px; padding: 8px; }
+      svg { width: 100%; height: 270px; display: block; }
+
+      .chat-box {
+        background: #fafbfc; border: 1px solid #ebecf0; border-radius: 8px;
+        padding: 12px; max-height: 290px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+      }
+      .msg { padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+      .msg.user { background: var(--blue-soft); align-self: flex-end; max-width: 85%; }
+      .msg.agent { background: #fff; border: 1px solid var(--border); }
+      .trace { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #403294; background: var(--purple-soft); padding: 4px 8px; border-radius: 4px; margin-bottom: 6px; }
+      .starters { display: flex; flex-wrap: wrap; gap: 6px; }
+      .starters button { font-size: 11.5px; padding: 5px 9px; background: var(--purple-soft); border-color: #c0b6f2; color: #403294; }
+      .chat-form { display: flex; gap: 8px; }
+      .chat-form input { flex: 1; }
+
+      .adf-preview {
+        background: #fafbfc; border: 1px solid var(--border); border-radius: 8px;
+        padding: 14px; max-height: 360px; overflow-y: auto; font-size: 13px;
+      }
+      pre {
+        background: #091e42; color: #e6fcff; padding: 12px; border-radius: 6px;
+        overflow-x: auto; font-size: 11.5px; max-height: 320px; margin: 0;
+      }
+      .toast {
+        position: fixed; bottom: 20px; right: 20px; background: #172b4d; color: #fff;
+        padding: 12px 16px; border-radius: 8px; box-shadow: 0 6px 20px rgba(9, 30, 66, 0.35);
+        font-size: 13px; max-width: 440px; display: none; z-index: 100;
+      }
+      .bar-row { display: grid; grid-template-columns: 185px 1fr 56px; gap: 10px; align-items: center; font-size: 12.5px; }
+      .bar-track { height: 10px; background: #ebecf0; border-radius: 999px; overflow: hidden; }
+      .bar-fill { height: 100%; background: var(--red); border-radius: 999px; }
+      .radar-panel { background: #f8f9fb; border: 1px dashed #b3bac5; border-radius: 8px; padding: 12px; font-size: 12.5px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <h1>
+          <span>🛡️ ShipGuard AI</span>
+          <span class="pill pill-forge">Forge + Rovo + rovo:mcp + Teamwork Graph</span>
+        </h1>
+        <p>Codegeist 2026 Local Interactive Simulator — Build with context. Ship with confidence.</p>
+      </div>
+      <div class="controls">
+        <select id="releaseSelect" aria-label="Select release"></select>
+        <button onclick="runEscalate(true)">Preview Escalation</button>
+        <button class="warn" onclick="runEscalate(false)">Escalate Stale Blockers</button>
+        <button class="danger" id="breakCycleBtn" onclick="breakDemoCycle()">Break Cycle Link</button>
+        <button class="primary" onclick="publishReport()">Publish Confluence Sign-Off</button>
+        <button onclick="resetDemo()">Reset Demo</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="verdictBanner" class="banner NO_GO">
+        <div id="scoreRing" class="score-ring NO_GO">--<small>/ 100</small></div>
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <strong id="verdictTitle" style="font-size:18px">Loading release audit...</strong>
+            <span id="verdictBadge" class="lozenge loz-red">...</span>
+          </div>
+          <p id="verdictMeta" style="margin:6px 0 4px;color:var(--muted);font-size:13px"></p>
+          <div id="hardStops" style="font-size:12.5px;color:#bf2600;font-weight:600"></div>
+        </div>
+        <div style="text-align:right;font-size:12px;color:var(--muted)">
+          <div><strong>Runs on Atlassian</strong></div>
+          <div>Zero external server / zero egress</div>
+          <div id="graphMeta" style="margin-top:4px;color:#403294;font-weight:600"></div>
+        </div>
+      </section>
+
+      <section class="kpi-row" id="kpiRow"></section>
+
+      <section class="grid-2">
+        <div class="card">
+          <h2>
+            <span>🕸️ Live Dependency Graph &amp; Tarjan Cycle Detector</span>
+            <span class="lozenge loz-blue">Click any node for Issue Panel Radar</span>
+          </h2>
+          <div class="graph-wrap">
+            <svg id="depSvg" viewBox="0 0 680 270"></svg>
+          </div>
+          <div id="cycleSummary" style="font-size:12.5px"></div>
+          <div id="issueRadar" class="radar-panel">
+            <strong>Jira Issue Panel Preview (<code>jira:issuePanel</code>):</strong> Click any ticket node above to inspect its blast radius, cycle membership, and Teamwork Graph spec drift.
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>🤖 Rovo Release Guardian &amp; <code>rovo:mcp</code> Console</span>
+            <span class="lozenge loz-purple">5 MCP Tools Live</span>
+          </h2>
+          <div class="starters">
+            <button onclick="askRovo('Is our release ready to ship?')">Is release ready?</button>
+            <button onclick="askRovo('Find circular dependency cycles and critical path')">Detect cycles</button>
+            <button onclick="askRovo('Audit Teamwork Graph spec drift and rollback plans')">Audit spec drift</button>
+            <button onclick="askRovo('Preview stale blocker escalations')">Preview escalate</button>
+            <button onclick="askRovo('Publish Confluence release sign-off report to space ENG')">Publish ADF report</button>
+          </div>
+          <div id="chatBox" class="chat-box">
+            <div class="msg agent">
+              <div class="trace">agent: ShipGuard Release Guardian • mcp: shipguard-mcp (tag: shipgrd)</div>
+              Ready to audit Jira blockers, circular dependencies, Teamwork Graph spec drift, or publish a Confluence ADF sign-off report.
+            </div>
+          </div>
+          <form class="chat-form" onsubmit="event.preventDefault(); askRovo(document.getElementById('chatInput').value)">
+            <input id="chatInput" placeholder="Ask ShipGuard Release Guardian (e.g., 'Execute live stale blocker escalation')..." />
+            <button class="purple" type="submit">Send</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="grid-2">
+        <div class="card">
+          <h2>
+            <span>🚨 Stale Blockers &amp; Ranked Remediation Lift</span>
+            <span id="blockerCountBadge" class="lozenge loz-red">0</span>
+          </h2>
+          <table>
+            <thead>
+              <tr><th>Issue</th><th>Summary</th><th>Owner</th><th>Inactive</th><th>Blast</th><th>Status</th></tr>
+            </thead>
+            <tbody id="blockersBody"></tbody>
+          </table>
+          <h2 style="margin-top:8px"><span>📊 Deterministic Penalty Breakdown</span></h2>
+          <div id="penaltyBars" style="display:grid;gap:8px"></div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>📚 Teamwork Graph Spec-to-Ticket Drift</span>
+            <span id="driftCountBadge" class="lozenge loz-amber">0</span>
+          </h2>
+          <table>
+            <thead>
+              <tr><th>Issue</th><th>Drift Type</th><th>Severity</th><th>Confluence Spec</th></tr>
+            </thead>
+            <tbody id="driftBody"></tbody>
+          </table>
+          <h2 style="margin-top:8px"><span>🎯 Prioritized Remediation Roadmap</span></h2>
+          <div id="remediationList" style="display:grid;gap:8px;font-size:12.5px"></div>
+        </div>
+      </section>
+
+      <section class="grid-2">
+        <div class="card">
+          <h2>
+            <span>📄 Confluence ADF v1 Sign-Off Preview (<code>POST /wiki/api/v2/pages</code>)</span>
+            <button style="font-size:11.5px;padding:4px 8px" onclick="toggleAdfJson()">Toggle Raw ADF JSON</button>
+          </h2>
+          <div id="adfRendered" class="adf-preview">
+            Click <strong>Publish Confluence Sign-Off</strong> (or ask Rovo to publish) to generate and preview the live Atlassian Document Format v1 page!
+          </div>
+          <pre id="adfRaw" style="display:none"></pre>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>🗄️ Forge KVS Policy &amp; Audit History (<code>@forge/kvs</code>)</span>
+            <span class="lozenge loz-blue">Persisted Locally</span>
+          </h2>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
+            <label style="font-size:12px">Stale Days<br/><input id="polStale" type="number" min="1" max="30" style="width:90px" /></label>
+            <label style="font-size:12px">Spec Drift Days<br/><input id="polDrift" type="number" min="1" max="30" style="width:105px" /></label>
+            <label style="font-size:12px">GO Threshold<br/><input id="polGo" type="number" min="50" max="100" style="width:95px" /></label>
+            <button class="primary" onclick="savePolicy()">Save Policy</button>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Timestamp</th><th>Release</th><th>Verdict</th><th>Score</th><th>Trigger</th></tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+      let currentProject = 'PAY';
+      let currentFixVersion = 'v4.2';
+      let latestAudit = null;
+      let latestAdf = null;
+      let showingRawAdf = false;
+
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.style.display = 'block';
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(() => { el.style.display = 'none'; }, 4200);
+      }
+
+      async function apiFetch(url, opts = {}) {
+        const res = await fetch(url, {
+          headers: { 'Content-Type': 'application/json' },
+          ...opts,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Request failed');
+        return data;
+      }
+
+      async function init() {
+        const { releases } = await apiFetch('/api/releases');
+        const sel = document.getElementById('releaseSelect');
+        sel.innerHTML = releases
+          .map((r) => `<option value="${r.projectKey}|${r.defaultFixVersion}">${r.projectKey} — ${r.projectName} (${r.defaultFixVersion})</option>`)
+          .join('');
+        sel.onchange = () => {
+          const [p, v] = sel.value.split('|');
+          currentProject = p;
+          currentFixVersion = v;
+          refreshAudit();
+        };
+        await refreshAudit();
+      }
+
+      async function refreshAudit() {
+        const data = await apiFetch(`/api/audit?projectKey=${encodeURIComponent(currentProject)}&fixVersion=${encodeURIComponent(currentFixVersion)}`);
+        latestAudit = data.audit;
+        renderAudit(data.audit, data.history, data.policy, data.publishedPages);
+      }
+
+      function renderAudit(audit, history, policy, publishedPages) {
+        const banner = document.getElementById('verdictBanner');
+        const ring = document.getElementById('scoreRing');
+        banner.className = `banner ${audit.decision}`;
+        ring.className = `score-ring ${audit.decision}`;
+        ring.innerHTML = `${audit.confidenceScore}<small>/ 100</small>`;
+
+        const badge = document.getElementById('verdictBadge');
+        badge.className = `lozenge ${audit.decision === 'GO' ? 'loz-green' : audit.decision === 'CONDITIONAL_GO' ? 'loz-amber' : 'loz-red'}`;
+        badge.textContent = audit.decision;
+
+        document.getElementById('verdictTitle').textContent = `${audit.projectName} (${audit.fixVersion})`;
+        document.getElementById('verdictMeta').textContent =
+          `Completion ${audit.metrics.completionPct}% (${audit.metrics.doneIssues}/${audit.metrics.totalIssues} done) • Critical Path: ${audit.metrics.criticalPathDepth} hops • Audited ${audit.generatedAt.slice(0, 19).replace('T', ' ')} UTC`;
+        document.getElementById('hardStops').textContent =
+          audit.hardStopReasons.length > 0 ? `Hard Stops: ${audit.hardStopReasons.join(' • ')}` : 'All hard-stop release gates passed.';
+        document.getElementById('graphMeta').textContent =
+          `Teamwork Graph: ${audit.teamworkGraphMeta.traversedEdges} edges • ${audit.teamworkGraphMeta.linkedPagesDiscovered} Confluence specs`;
+
+        document.getElementById('breakCycleBtn').style.display = audit.graph.cycles.length > 0 ? 'inline-block' : 'none';
+
+        // KPIs
+        document.getElementById('kpiRow').innerHTML = [
+          { label: 'Completion', val: `${audit.metrics.completionPct}%`, sub: `${audit.metrics.doneIssues} of ${audit.metrics.totalIssues} tickets done` },
+          { label: 'Dependency Cycles', val: audit.metrics.cycleCount, sub: audit.metrics.cycleCount ? 'Tarjan SCC deadlock!' : 'Acyclic graph verified' },
+          { label: 'Open P0 / Critical', val: audit.metrics.criticalOpenCount, sub: 'Hard-stop gate blockers' },
+          { label: 'Stale Blockers', val: audit.metrics.staleBlockerCount, sub: `Inactive ≥ ${audit.policy.staleDays} days` },
+          { label: 'Spec Drift Findings', val: audit.metrics.specDriftCount, sub: 'Via Teamwork Graph' },
+          { label: 'Critical Path Depth', val: `${audit.metrics.criticalPathDepth} hops`, sub: 'Longest blocking chain' },
+        ].map((k) => `<div class="kpi"><label>${k.label}</label><div class="val">${k.val}</div><div class="sub">${k.sub}</div></div>`).join('');
+
+        // Stale blockers
+        document.getElementById('blockerCountBadge').textContent = `${audit.staleBlockers.length} flagged`;
+        document.getElementById('blockersBody').innerHTML = audit.staleBlockers.length
+          ? audit.staleBlockers.map((b) => `
+              <tr>
+                <td><a href="#" onclick="event.preventDefault(); inspectIssue('${b.key}')"><code>${b.key}</code></a></td>
+                <td>${b.summary}</td>
+                <td>${b.assignee}</td>
+                <td><span class="lozenge loz-amber">${b.inactiveDays}d</span></td>
+                <td><strong>${b.downstreamBlocked}</strong></td>
+                <td><span class="lozenge ${b.alreadyEscalated ? 'loz-blue' : 'loz-red'}">${b.alreadyEscalated ? 'Escalated' : 'Pending'}</span></td>
+              </tr>`).join('')
+          : '<tr><td colspan="6" style="color:var(--green)">No stale blockers detected within policy SLA.</td></tr>';
+
+        // Penalties
+        const penaltyLabels = {
+          dependencyCycles: 'Dependency Cycles',
+          criticalOpenBlockers: 'Critical / P0 Blockers',
+          staleBlockers: 'Stale Blockers',
+          specDrift: 'Teamwork Graph Spec Drift',
+          ownershipAndBusFactor: 'Ownership & Bus-Factor',
+          criticalPathDepth: 'Critical Path Depth',
+          incompleteScope: 'Incomplete Scope',
+        };
+        document.getElementById('penaltyBars').innerHTML = Object.entries(audit.penalties)
+          .map(([k, v]) => `
+            <div class="bar-row">
+              <span>${penaltyLabels[k] || k}</span>
+              <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, v * 3.3)}%;background:${v === 0 ? 'var(--green)' : v >= 12 ? 'var(--red)' : 'var(--amber)'}"></div></div>
+              <strong style="text-align:right">-${v} pts</strong>
+            </div>`).join('');
+
+        // Spec drift
+        document.getElementById('driftCountBadge').textContent = `${audit.specDrift.totalDriftFindings} findings`;
+        document.getElementById('driftBody').innerHTML = audit.specDrift.findings.length
+          ? audit.specDrift.findings.map((f) => `
+              <tr>
+                <td><code>${f.issueKey}</code></td>
+                <td>${f.driftType.replaceAll('_', ' ')}</td>
+                <td><span class="lozenge ${f.severity === 'CRITICAL' ? 'loz-red' : 'loz-amber'}">${f.severity}</span></td>
+                <td>${f.pageTitle || '<em>None linked</em>'}</td>
+              </tr>`).join('')
+          : '<tr><td colspan="4" style="color:var(--green)">All high-priority issues have aligned specs & rollback plans.</td></tr>';
+
+        // Remediations
+        document.getElementById('remediationList').innerHTML = audit.remediations.length
+          ? audit.remediations.slice(0, 5).map((r) => `
+              <div style="border-left:3px solid ${r.priority === 'P0' ? 'var(--red)' : 'var(--amber)'};padding-left:10px">
+                <div><strong>[${r.priority} | +${r.estimatedScoreLift} pts]</strong> ${r.title}</div>
+                <div style="color:var(--muted)">${r.actionableHint}</div>
+              </div>`).join('')
+          : '<div style="color:var(--green)">No blocking remediations remain. Ready to ship!</div>';
+
+        // Policy & History
+        if (policy) {
+          document.getElementById('polStale').value = policy.staleDays;
+          document.getElementById('polDrift').value = policy.specDriftDays;
+          document.getElementById('polGo').value = policy.goScoreThreshold;
+        }
+        document.getElementById('historyBody').innerHTML = (history || []).slice(0, 7).map((h) => `
+          <tr>
+            <td>${String(h.timestamp).slice(11, 19)}</td>
+            <td>${h.projectKey} ${h.fixVersion}</td>
+            <td><span class="lozenge ${h.decision === 'GO' ? 'loz-green' : h.decision === 'CONDITIONAL_GO' ? 'loz-amber' : 'loz-red'}">${h.decision}</span></td>
+            <td><strong>${h.confidenceScore}</strong></td>
+            <td><code>${h.trigger}</code></td>
+          </tr>`).join('');
+
+        // Graph SVG
+        renderGraphSvg(audit);
+        if (publishedPages && publishedPages.length > 0 && publishedPages[0].adfDocument) {
+          renderAdfPreview(publishedPages[0], publishedPages[0].adfDocument);
+        }
+      }
+
+      function renderGraphSvg(audit) {
+        const svg = document.getElementById('depSvg');
+        const nodes = Object.keys(audit.graph.adjacency).filter(
+          (k) => audit.graph.adjacency[k].length > 0 || audit.graph.reverseAdjacency[k].length > 0
+        );
+        const cycleSet = new Set(audit.graph.cycleNodes);
+        const critSet = new Set(audit.graph.criticalPath);
+
+        if (nodes.length === 0) {
+          svg.innerHTML = `<text x="340" y="135" text-anchor="middle" fill="#00875a" font-size="14" font-weight="700">No active blocking edges in this release scope.</text>`;
+          document.getElementById('cycleSummary').innerHTML = '<span style="color:var(--green);font-weight:600">✓ Graph is clean and acyclic.</span>';
+          return;
+        }
+
+        const cx = 340, cy = 135, rx = 250, ry = 92;
+        const coords = {};
+        nodes.forEach((k, i) => {
+          const angle = (i / nodes.length) * Math.PI * 2 - Math.PI / 2;
+          coords[k] = { x: cx + Math.cos(angle) * rx, y: cy + Math.sin(angle) * ry };
+        });
+
+        let defs = `<defs>
+          <marker id="arr-gray" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8993a4"/></marker>
+          <marker id="arr-red" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#de350b"/></marker>
+        </defs>`;
+
+        const edgesSvg = audit.graph.edges
+          .filter((e) => coords[e.from] && coords[e.to])
+          .map((e) => {
+            const p1 = coords[e.from], p2 = coords[e.to];
+            const isCycleEdge = cycleSet.has(e.from) && cycleSet.has(e.to) && e.active;
+            return `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}"
+              stroke="${isCycleEdge ? '#de350b' : e.active ? '#5e6c84' : '#c1c7d0'}"
+              stroke-width="${isCycleEdge ? 3 : 1.7}"
+              stroke-dasharray="${e.active ? '' : '4 4'}"
+              marker-end="url(#${isCycleEdge ? 'arr-red' : 'arr-gray'})" />`;
+          }).join('');
+
+        const nodesSvg = nodes.map((k) => {
+          const p = coords[k];
+          const inCycle = cycleSet.has(k);
+          const onCrit = critSet.has(k);
+          const fill = inCycle ? '#ffebe6' : onCrit ? '#fffae6' : '#deebff';
+          const stroke = inCycle ? '#de350b' : onCrit ? '#ff991f' : '#0052cc';
+          return `<g style="cursor:pointer" onclick="inspectIssue('${k}')">
+            <rect x="${p.x - 42}" y="${p.y - 16}" width="84" height="32" rx="16" fill="${fill}" stroke="${stroke}" stroke-width="${inCycle ? 2.6 : 1.8}" />
+            <text x="${p.x}" y="${p.y + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#172b4d">${k}</text>
+          </g>`;
+        }).join('');
+
+        svg.innerHTML = defs + edgesSvg + nodesSvg;
+        document.getElementById('cycleSummary').innerHTML = audit.graph.cycles.length
+          ? `<span class="lozenge loz-red">DEADLOCK</span> <strong>${audit.graph.cycles.map((c) => c.chainLabel).join(' • ')}</strong> &nbsp;|&nbsp; Critical Path: <code>${audit.graph.criticalPath.join(' -> ')}</code>`
+          : `<span class="lozenge loz-green">ACYCLIC</span> Zero cycles &nbsp;|&nbsp; Critical Path: <code>${audit.graph.criticalPath.join(' -> ') || 'None'}</code>`;
+      }
+
+      async function inspectIssue(issueKey) {
+        const radar = await apiFetch(`/api/issue/${encodeURIComponent(issueKey)}?projectKey=${encodeURIComponent(currentProject)}&fixVersion=${encodeURIComponent(currentFixVersion)}`);
+        const box = document.getElementById('issueRadar');
+        const lozClass = radar.riskLevel === 'CRITICAL' ? 'loz-red' : radar.riskLevel === 'HIGH' ? 'loz-amber' : radar.riskLevel === 'MEDIUM' ? 'loz-blue' : 'loz-green';
+        box.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <strong>Jira Issue Panel (<code>${radar.issueKey}</code>)</strong>
+            <span class="lozenge ${lozClass}">${radar.riskLevel} RISK • Blast Radius: ${radar.downstreamBlockedCount}</span>
+          </div>
+          <div>Blocks: <code>${radar.directBlocks.join(', ') || 'None'}</code> • Blocked By: <code>${radar.blockedBy.join(', ') || 'None'}</code></div>
+          <ul style="margin:6px 0 0;padding-left:18px">
+            ${(radar.riskFactors.length ? radar.riskFactors : ['No circular dependencies, stale blockers, or spec drift detected.']).map((f) => `<li>${f}</li>`).join('')}
+          </ul>`;
+      }
+
+      async function askRovo(prompt) {
+        if (!prompt || !prompt.trim()) return;
+        document.getElementById('chatInput').value = '';
+        const box = document.getElementById('chatBox');
+        box.innerHTML += `<div class="msg user">${prompt}</div>`;
+        const res = await apiFetch('/api/rovo/chat', {
+          method: 'POST',
+          body: JSON.stringify({ prompt, projectKey: currentProject, fixVersion: currentFixVersion }),
+        });
+        box.innerHTML += `
+          <div class="msg agent">
+            <div class="trace">rovo:mcp → ${res.mcpToolInvocation.tool}(${JSON.stringify(res.mcpToolInvocation.arguments)})</div>
+            <div>${res.reply}</div>
+          </div>`;
+        box.scrollTop = box.scrollHeight;
+        if (res.data?.adfDocument) {
+          renderAdfPreview(res.data.confluencePage, res.data.adfDocument);
+        }
+        await refreshAudit();
+      }
+
+      async function runEscalate(dryRun) {
+        const res = await apiFetch('/api/actions/escalate', {
+          method: 'POST',
+          body: JSON.stringify({ projectKey: currentProject, fixVersion: currentFixVersion, dryRun }),
+        });
+        toast(res.summary);
+        await refreshAudit();
+      }
+
+      async function breakDemoCycle() {
+        const cycle = latestAudit?.graph?.cycles?.[0];
+        if (!cycle) return;
+        const fromKey = cycle.chain[cycle.chain.length - 2];
+        const toKey = cycle.chain[cycle.chain.length - 1];
+        const res = await apiFetch('/api/actions/break-cycle', {
+          method: 'POST',
+          body: JSON.stringify({ projectKey: currentProject, fixVersion: currentFixVersion, fromKey, toKey }),
+        });
+        toast(`Decoupled ${fromKey} -> ${toKey}! Score jumped to ${res.updatedConfidenceScore}/100 (${res.updatedDecision}).`);
+        await refreshAudit();
+      }
+
+      async function publishReport() {
+        const res = await apiFetch('/api/actions/publish-report', {
+          method: 'POST',
+          body: JSON.stringify({ projectKey: currentProject, fixVersion: currentFixVersion, spaceKey: 'ENG' }),
+        });
+        renderAdfPreview(res.confluencePage, res.adfDocument);
+        toast(res.summary);
+        await refreshAudit();
+      }
+
+      function renderAdfPreview(page, adf) {
+        latestAdf = adf;
+        document.getElementById('adfRaw').textContent = JSON.stringify(
+          {
+            endpoint: 'POST /wiki/api/v2/pages',
+            spaceId: page.spaceId,
+            status: 'current',
+            title: page.title,
+            body: { representation: 'atlas_doc_format', value: adf },
+          },
+          null,
+          2
+        );
+        const blocks = adf.content.map((node) => {
+          if (node.type === 'heading') {
+            const tag = `h${Math.min(4, node.attrs?.level || 2)}`;
+            return `<${tag} style="margin:10px 0 6px">${node.content.map((c) => c.text).join('')}</${tag}>`;
+          }
+          if (node.type === 'panel') {
+            const bg = node.attrs?.panelType === 'success' ? '#e3fcef' : node.attrs?.panelType === 'warning' ? '#fffae6' : '#ffebe6';
+            const text = node.content.map((p) => `<p style="margin:4px 0">${renderInline(p.content)}</p>`).join('');
+            return `<div style="background:${bg};padding:10px 12px;border-radius:6px;margin:8px 0">${text}</div>`;
+          }
+          if (node.type === 'table') {
+            const rows = node.content.map((r) => `<tr>${r.content.map((c) => {
+              const t = c.type === 'tableHeader' ? 'th' : 'td';
+              return `<${t}>${c.content.map((p) => renderInline(p.content)).join('')}</${t}>`;
+            }).join('')}</tr>`).join('');
+            return `<table style="margin:8px 0">${rows}</table>`;
+          }
+          if (node.type === 'taskList') {
+            return `<ul style="padding-left:18px;margin:6px 0">${node.content.map((t) => `<li>☐ ${renderInline(t.content)}</li>`).join('')}</ul>`;
+          }
+          if (node.type === 'rule') return '<hr style="border:none;border-top:1px solid #dfe1e6;margin:10px 0" />';
+          if (node.type === 'paragraph') return `<p style="margin:5px 0">${renderInline(node.content)}</p>`;
+          return '';
+        }).join('');
+        document.getElementById('adfRendered').innerHTML = `<div style="font-size:11.5px;color:var(--blue);margin-bottom:6px">Published to Confluence Space <strong>${page.spaceKey}</strong> • Page ID <code>${page.id}</code></div>${blocks}`;
+      }
+
+      function renderInline(nodes = []) {
+        return nodes.map((n) => {
+          if (n.type === 'status') {
+            const cls = n.attrs.color === 'green' ? 'loz-green' : n.attrs.color === 'red' ? 'loz-red' : n.attrs.color === 'yellow' ? 'loz-amber' : 'loz-blue';
+            return `<span class="lozenge ${cls}">${n.attrs.text}</span>`;
+          }
+          let txt = n.text || '';
+          if (n.marks?.some((m) => m.type === 'strong')) txt = `<strong>${txt}</strong>`;
+          if (n.marks?.some((m) => m.type === 'em')) txt = `<em>${txt}</em>`;
+          return txt;
+        }).join('');
+      }
+
+      function toggleAdfJson() {
+        showingRawAdf = !showingRawAdf;
+        document.getElementById('adfRaw').style.display = showingRawAdf ? 'block' : 'none';
+        document.getElementById('adfRendered').style.display = showingRawAdf ? 'none' : 'block';
+      }
+
+      async function savePolicy() {
+        const policy = {
+          staleDays: Number(document.getElementById('polStale').value),
+          specDriftDays: Number(document.getElementById('polDrift').value),
+          goScoreThreshold: Number(document.getElementById('polGo').value),
+        };
+        await apiFetch('/api/policy', {
+          method: 'POST',
+          body: JSON.stringify({ projectKey: currentProject, policy }),
+        });
+        toast('Saved release policy to Forge KVS and recomputed score.');
+        await refreshAudit();
+      }
+
+      async function resetDemo() {
+        await apiFetch('/api/reset', { method: 'POST', body: '{}' });
+        document.getElementById('adfRendered').innerHTML = 'Demo reset. Click <strong>Publish Confluence Sign-Off</strong> to generate a fresh ADF v1 report.';
+        document.getElementById('adfRaw').textContent = '';
+        toast('Demo state reset cleanly.');
+        await refreshAudit();
+      }
+
+      init().catch((err) => toast('Error loading simulator: ' + err.message));
+    </script>
+  </body>
+</html>
